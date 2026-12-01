@@ -1,0 +1,13 @@
+{
+  "name": "data-engineering-hands-on-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Independent, static educational simulations for Databricks and Azure Data Factory workflows.",
+  "scripts": {
+    "serve": "python3 -m http.server 4173",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}
