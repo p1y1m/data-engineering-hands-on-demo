@@ -7,6 +7,7 @@
 - No progress, browser identifier, or response is transmitted to a server.
 - No cookies, fingerprinting, analytics, tracking pixels, session recording, accounts, forms, credentials, payments, or email collection are present.
 - Feedback is invited through a separately configured LinkedIn post.
+- Opening and filtering locked catalog cards is stateless and does not transmit interest signals.
 
 ## Services intentionally not activated
 

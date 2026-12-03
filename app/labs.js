@@ -42,7 +42,7 @@ export const LABS=Object.freeze([
     ],
   },
   {
-    id:'build-adf-pipeline',technology:'Azure Data Factory',title:'Build an Azure Data Factory Pipeline',duration:'5–8 min',difficulty:'Beginner',skill:'Pipeline orchestration',
+    id:'build-adf-pipeline',technology:'Azure Data Factory',title:'Build an Azure Data Factory Copy Pipeline',duration:'5–8 min',difficulty:'Beginner',skill:'Pipeline orchestration',
     description:'Build, debug, publish, run, and monitor a realistic Copy Data pipeline using preconfigured resources.',
     objective:'Understand how to configure and execute a basic data movement pipeline.',
     completion:'You configured and monitored a Copy Data pipeline that transferred all eight synthetic order records.',

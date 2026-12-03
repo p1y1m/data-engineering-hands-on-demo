@@ -1,6 +1,7 @@
 import { LABS, getLab } from './labs.js';
 import { executeRecipe, ORDERS } from './data.js';
 import { PUBLIC_CONFIG } from './config.js';
+import { PUBLIC_CATALOG, TRACKS } from './catalog.js';
 
 const STORAGE_KEY='de-academy-demo-session-v1';
 const TUTOR_KEY='de-academy-tutor-position';
@@ -12,7 +13,7 @@ const money=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD
 function readSession(){
   try{return JSON.parse(sessionStorage.getItem(STORAGE_KEY))||{sessions:{}}}catch{return {sessions:{}}}
 }
-const state={...readSession(),labId:null,why:false,notice:'',tutorPos:readTutorPosition()};
+const state={...readSession(),labId:null,why:false,notice:'',tutorPos:readTutorPosition(),catalogFilter:'all'};
 function save(){sessionStorage.setItem(STORAGE_KEY,JSON.stringify({sessions:state.sessions}))}
 function readTutorPosition(){try{const p=JSON.parse(sessionStorage.getItem(TUTOR_KEY));return Number.isFinite(p?.x)&&Number.isFinite(p?.y)?p:null}catch{return null}}
 function saveTutorPosition(){if(state.tutorPos)sessionStorage.setItem(TUTOR_KEY,JSON.stringify(state.tutorPos));else sessionStorage.removeItem(TUTOR_KEY)}
@@ -28,30 +29,76 @@ function route(){
   const hash=location.hash||'#home';
   const match=hash.match(/^#lab\/([a-z0-9-]+)$/);
   if(match&&getLab(match[1]))return openLab(match[1]);
-  if(hash==='#labs')return renderLanding(true);
-  renderLanding(false);
+  if(hash==='#labs')return renderLanding('labs');
+  if(hash==='#curriculum')return renderLanding('curriculum');
+  if(hash==='#approach')return renderLanding('approach');
+  renderLanding();
 }
 
-function renderLanding(scrollToLabs=false){
+function renderLanding(scrollTarget=''){
   state.labId=null; state.why=false;
   app.innerHTML=`<div class="landing">
-    <header class="site-header"><a class="brand" href="#home" aria-label="Data Engineering Hands-On Academy home"><span class="brand-shape">DE</span><span>Data Engineering<br><small>Hands-On Academy</small></span></a><nav aria-label="Main navigation"><a href="#labs">Demo labs</a><a href="#approach">How it works</a></nav><a class="header-cta" href="#labs">Start a free lab</a></header>
+    <header class="site-header"><a class="brand" href="#home" aria-label="Data Engineering Hands-On Academy home"><span class="brand-shape">DE</span><span>Data Engineering<br><small>Hands-On Academy</small></span></a><nav aria-label="Main navigation"><a href="#labs">Free demos</a><a href="#curriculum">Full curriculum</a><a href="#approach">How it works</a></nav><a class="header-cta" href="#labs">Start a free lab</a></header>
     <main id="main">
-      <section class="hero-public"><div class="hero-copy"><span class="free-pill">Free interactive demonstration</span><h1>Learn Data Engineering<br><em>by Doing</em></h1><p>Practice realistic Databricks and Azure Data Factory workflows through interactive, step-by-step simulations.</p><div class="hero-actions"><a class="cta" href="#lab/configure-compute">Start a free lab <span>→</span></a><a class="text-link" href="#labs">Explore all three labs</a></div><div class="hero-facts"><span>✓ No cloud account</span><span>✓ No installation</span><span>✓ No cloud resource charges</span></div></div>
+      <section class="hero-public"><div class="hero-copy"><span class="free-pill">Limited public demonstration</span><h1>Learn Data Engineering<br><em>by Doing</em></h1><p>Explore a complete hands-on training curriculum covering Azure Databricks and Azure Data Factory. Try three interactive guided labs for free.</p><div class="hero-metrics" aria-label="Curriculum summary"><div><strong>36</strong><span>Hands-On Labs</span></div><div><strong>399</strong><span>Guided Steps</span></div><div><strong>3</strong><span>Free Interactive Demos</span></div></div><div class="hero-actions"><a class="cta" href="#labs">Start a Free Lab <span>→</span></a><a class="text-link" href="#curriculum">Explore Full Curriculum</a></div><div class="hero-facts"><span>✓ No cloud account required</span><span>✓ No installation required</span><span>✓ No cloud resource charges</span></div></div>
       <div class="hero-preview"><div class="preview-window"><div class="preview-bar"><i></i><i></i><i></i><span>Actual guided notebook simulation</span></div><img src="./assets/tutor-guidance-preview.png" alt="Notebook simulation with SQL editor and floating guided-mode tutor"></div></div></section>
       <section class="trust-strip" aria-label="Technologies covered"><span>Practice workflows inspired by</span><strong>Azure Databricks</strong><i></i><strong>Azure Data Factory</strong><i></i><strong>Cloud data engineering</strong></section>
-      <section class="labs-section" id="labs"><div class="section-intro"><span class="eyebrow-public">Choose your starting point</span><h2>Three focused, hands-on labs</h2><p>Each lab is independent. Start anywhere and learn at your own pace.</p></div><div class="demo-cards">${LABS.map((lab,index)=>labCard(lab,index)).join('')}</div></section>
+      <section class="labs-section" id="labs"><div class="section-intro"><span class="eyebrow-public">Available now</span><h2>Try three free interactive labs</h2><p>These complete guided simulations are immediately available. No account or cloud environment is required.</p></div><div class="demo-cards">${LABS.map((lab,index)=>labCard(lab,index)).join('')}</div></section>
+      <section class="curriculum-section" id="curriculum"><div class="curriculum-heading"><div><span class="eyebrow-public">Complete learning roadmap</span><h2>Explore all 36 hands-on labs</h2><p>Browse the full planned curriculum. Three labs are interactive public demos; 33 show the scope of the complete edition.</p></div><div class="catalog-summary"><strong>36</strong><span>labs across three learning tracks</span></div></div><div class="catalog-filters" role="group" aria-label="Filter curriculum"><button data-catalog-filter="all" aria-pressed="true">All Labs</button><button data-catalog-filter="free" aria-pressed="false">Free Demos</button><button data-catalog-filter="databricks" aria-pressed="false">Databricks</button><button data-catalog-filter="datafactory" aria-pressed="false">Data Factory</button><button data-catalog-filter="integrated" aria-pressed="false">Integrated Workflows</button></div><div id="catalog-groups">${catalogGroups('all')}</div></section>
       <section class="approach" id="approach"><div><span class="eyebrow-public">A practical way to learn</span><h2>Professional workflows,<br>without the infrastructure.</h2><p>The interface guides you through realistic decisions while every cloud resource remains safely simulated in your browser.</p></div><ol><li><span>01</span><div><h3>Follow realistic actions</h3><p>Navigate product-inspired interfaces and configure meaningful settings.</p></div></li><li><span>02</span><div><h3>Understand why</h3><p>Open concise explanations exactly when a decision needs context.</p></div></li><li><span>03</span><div><h3>Practice at your pace</h3><p>Inspect code and results for as long as you need before continuing.</p></div></li></ol></section>
       <section class="privacy-note"><strong>Private by design.</strong><span>Your demo progress stays in this browser session. No account, analytics, tracking pixels, or personal-data collection.</span></section>
     </main>
     <footer class="site-footer"><div class="brand"><span class="brand-shape">DE</span><span>Data Engineering Hands-On Academy</span></div><p>This is an independent educational simulation. It is not affiliated with, endorsed by, or sponsored by Microsoft or Databricks. All cloud resources and workloads are simulated.</p><span>Free educational demo</span></footer>
   </div>`;
-  if(scrollToLabs)requestAnimationFrame(()=>document.querySelector('#labs')?.scrollIntoView());
+  bindCatalog();
+  if(scrollTarget)requestAnimationFrame(()=>document.querySelector(`#${scrollTarget}`)?.scrollIntoView());
 }
 
 function labCard(lab,index){
   const icons=['☁','⌘','⇄'];
-  return `<article class="demo-card"><div class="card-top"><span class="lab-number">0${index+1}</span><span class="tech-icon">${icons[index]}</span></div><span class="tech-label">${esc(lab.technology)}</span><h3>${esc(lab.title)}</h3><p>${esc(lab.description)}</p><dl><div><dt>Duration</dt><dd>${esc(lab.duration)}</dd></div><div><dt>Level</dt><dd>${esc(lab.difficulty)}</dd></div><div><dt>Main skill</dt><dd>${esc(lab.skill)}</dd></div></dl><a class="card-cta" href="#lab/${lab.id}">Start lab <span>→</span></a></article>`;
+  return `<article class="demo-card"><div class="card-top"><span class="free-demo-label">Free demo</span><span class="tech-icon">${icons[index]}</span></div><span class="tech-label">${esc(lab.technology)}</span><h3>${esc(lab.title)}</h3><p>${esc(lab.description)}</p><dl><div><dt>Duration</dt><dd>${esc(lab.duration)}</dd></div><div><dt>Level</dt><dd>${esc(lab.difficulty)}</dd></div><div><dt>Main skill</dt><dd>${esc(lab.skill)}</dd></div></dl><a class="card-cta" href="#lab/${lab.id}">Start lab <span>→</span></a></article>`;
+}
+
+function catalogGroups(filter){
+  const filtered=PUBLIC_CATALOG.filter(lab=>filter==='all'||filter==='free'&&lab.demoId||lab.track===filter);
+  return Object.entries(TRACKS).map(([track,details])=>{
+    const labs=filtered.filter(lab=>lab.track===track);if(!labs.length)return '';
+    return `<section class="track-section" data-track="${track}"><header><div><span>${esc(details.label)}</span><h3>${esc(details.label)} learning track</h3><p>${esc(details.description)}</p></div><strong>${labs.length} ${labs.length===1?'lab':'labs'}</strong></header><div class="curriculum-grid">${labs.map(catalogCard).join('')}</div></section>`;
+  }).join('');
+}
+
+function catalogCard(lab){
+  const available=Boolean(lab.demoId),skills=lab.skills.slice(0,3).map(skill=>`<span>${esc(skill)}</span>`).join('');
+  const action=available?`<a class="catalog-action available" href="#lab/${lab.demoId}">Start lab <span>→</span></a>`:`<button class="catalog-action" data-locked-lab="${esc(lab.id)}">View lab details</button>`;
+  return `<article class="curriculum-card ${available?'available':'locked'}" data-catalog-id="${esc(lab.id)}" data-availability="${available?'free':'locked'}"><div class="curriculum-card-top"><span class="module-label">${esc(lab.module)}</span>${available?'<span class="free-demo-label">Free demo</span>':'<span class="full-edition-label"><i aria-hidden="true">🔒</i> Full edition</span>'}</div><h4>${esc(lab.title)}</h4><p>${esc(lab.objective)}</p><div class="skill-tags" aria-label="Relevant skills">${skills}</div><dl><div><dt>Duration</dt><dd>${lab.minutes} min</dd></div><div><dt>Difficulty</dt><dd>${esc(lab.difficulty)}</dd></div></dl>${action}</article>`;
+}
+
+function bindCatalog(){
+  document.querySelectorAll('[data-catalog-filter]').forEach(button=>button.addEventListener('click',()=>updateCatalog(button.dataset.catalogFilter)));
+  bindLockedCards();
+}
+
+function updateCatalog(filter){
+  state.catalogFilter=filter;
+  document.querySelectorAll('[data-catalog-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.catalogFilter===filter)));
+  const groups=document.querySelector('#catalog-groups');if(groups)groups.innerHTML=catalogGroups(filter);
+  bindLockedCards();
+  announce(`Curriculum filtered to ${document.querySelectorAll('.curriculum-card').length} labs`);
+}
+
+function bindLockedCards(){document.querySelectorAll('[data-locked-lab]').forEach(button=>button.addEventListener('click',()=>openLockedLab(button.dataset.lockedLab)))}
+
+function linkedInFeedback(){return /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\//i.test(PUBLIC_CONFIG.linkedInFeedbackUrl||'')}
+
+function openLockedLab(id){
+  const lab=PUBLIC_CATALOG.find(item=>item.id===id);if(!lab)return;
+  document.querySelector('.locked-modal-backdrop')?.remove();
+  const feedback=linkedInFeedback()?`<a class="feedback-link" href="${esc(PUBLIC_CONFIG.linkedInFeedbackUrl)}" target="_blank" rel="noopener noreferrer">Share feedback on LinkedIn ↗</a>`:'<p class="feedback-fallback">To share feedback, return to the LinkedIn post where you found this demo and tell us which full-edition lab interests you most.</p>';
+  document.body.insertAdjacentHTML('beforeend',`<div class="locked-modal-backdrop"><section class="locked-modal" role="dialog" aria-modal="true" aria-labelledby="locked-title" tabindex="-1"><button class="modal-close" data-modal-close aria-label="Close lab details">×</button><span class="full-edition-label"><i aria-hidden="true">🔒</i> Full edition</span><h2 id="locked-title">${esc(lab.title)}</h2><p class="locked-message">This lab is part of the complete 36-lab training curriculum. The current public demo includes three free interactive labs. The full edition is not yet publicly available.</p><div class="locked-meta"><span>${esc(TRACKS[lab.track].label)}</span><span>${lab.minutes} min</span><span>${esc(lab.difficulty)}</span></div><div class="locked-actions"><a href="#labs">Explore free demos</a>${feedback}</div></section></div>`);
+  const backdrop=document.querySelector('.locked-modal-backdrop'),dialog=backdrop.querySelector('.locked-modal');
+  const close=()=>backdrop.remove();backdrop.querySelector('[data-modal-close]').addEventListener('click',close);
+  backdrop.addEventListener('click',event=>{if(event.target===backdrop)close()});
+  backdrop.addEventListener('keydown',event=>{if(event.key==='Escape')close()});dialog.focus();
 }
 
 function openLab(id,restart=false){

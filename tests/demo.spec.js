@@ -9,16 +9,54 @@ async function next(page){await page.getByRole('button',{name:'Next step'}).clic
 async function useSample(page,name='Use sample'){await page.getByRole('button',{name}).click()}
 async function changeInput(page,selector,value){const field=page.locator(selector);await field.fill(value);await field.press('Tab')}
 
-test('landing page communicates the offer and exposes exactly three independent labs', async ({ page }) => {
+test('landing page communicates the complete offer and exposes three free demos', async ({ page }) => {
   const external=[];
   page.on('request',request=>{if(!request.url().startsWith('http://127.0.0.1:4173'))external.push(request.url())});
   await fresh(page);
   await expect(page.getByRole('heading',{name:/Learn Data Engineering/})).toBeVisible();
   await expect(page.locator('.demo-card')).toHaveCount(3);
-  await expect(page.getByText('No cloud account')).toBeVisible();
+  await expect(page.locator('.demo-card .free-demo-label')).toHaveCount(3);
+  await expect(page.getByText('No cloud account required')).toBeVisible();
+  await expect(page.getByText('399',{exact:true})).toBeVisible();
   await expect(page.getByText(/independent educational simulation/i)).toBeVisible();
   await expect(page.getByText(/No account, analytics, tracking pixels/)).toBeVisible();
   expect(external).toEqual([]);
+});
+
+test('public catalog has 36 metadata-only entries, filters correctly, and locks 33 labs', async ({ page }) => {
+  await fresh(page,'#curriculum');
+  await expect(page.locator('.curriculum-card')).toHaveCount(36);
+  await expect(page.locator('.curriculum-card.available')).toHaveCount(3);
+  await expect(page.locator('.curriculum-card.locked')).toHaveCount(33);
+  await expect(page.locator('[data-track="databricks"] .curriculum-card')).toHaveCount(23);
+  await expect(page.locator('[data-track="datafactory"] .curriculum-card')).toHaveCount(10);
+  await expect(page.locator('[data-track="integrated"] .curriculum-card')).toHaveCount(3);
+  await expect(page.getByText('Azure Databricks — Complete Environment Setup from Scratch')).toBeVisible();
+  await expect(page.getByText('Azure Data Factory — Complete Environment Setup from Scratch')).toBeVisible();
+
+  await page.getByRole('button',{name:'Free Demos'}).click();
+  await expect(page.locator('.curriculum-card')).toHaveCount(3);
+  await page.getByRole('button',{name:'Databricks',exact:true}).click();
+  await expect(page.locator('.curriculum-card')).toHaveCount(23);
+  await page.getByRole('button',{name:'Data Factory',exact:true}).click();
+  await expect(page.locator('.curriculum-card')).toHaveCount(10);
+  await page.getByRole('button',{name:'Integrated Workflows'}).click();
+  await expect(page.locator('.curriculum-card')).toHaveCount(3);
+  await page.getByRole('button',{name:'All Labs'}).click();
+
+  await page.locator('[data-locked-lab]').first().click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog).toContainText('This lab is part of the complete 36-lab training curriculum.');
+  await expect(dialog.getByRole('link',{name:'Explore free demos'})).toBeVisible();
+  await page.getByRole('button',{name:'Close lab details'}).click();
+  await expect(dialog).toHaveCount(0);
+
+  const audit=await page.evaluate(async()=>{
+    const [{PUBLIC_CATALOG},{LABS}]=await Promise.all([import('./app/catalog.js'),import('./app/labs.js')]);
+    const allowed=['id','track','module','title','objective','minutes','difficulty','skills','demoId'];
+    return {catalog:PUBLIC_CATALOG.length,demos:LABS.length,locked:PUBLIC_CATALOG.filter(x=>!x.demoId).length,extra:PUBLIC_CATALOG.flatMap(x=>Object.keys(x).filter(key=>!allowed.includes(key)))};
+  });
+  expect(audit).toEqual({catalog:36,demos:3,locked:33,extra:[]});
 });
 
 test('compute lab completes with reviewed settings and a running resource', async ({ page }) => {
@@ -131,8 +169,13 @@ test('landing and essential workflows remain usable at target responsive sizes',
   for(const [width,height] of [[1920,1080],[1440,900],[1366,768],[1280,720],[768,1024],[390,844]]){
     await page.setViewportSize({width,height});await page.goto('/#home');
     await expect(page.getByRole('heading',{name:/Learn Data Engineering/})).toBeVisible();
+    await expect(page.locator('.curriculum-card')).toHaveCount(36);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width} has no horizontal page overflow`).toBeTruthy();
   }
+  await page.setViewportSize({width:390,height:844});await page.goto('/#curriculum');
+  await page.getByRole('button',{name:'Integrated Workflows'}).click();
+  await expect(page.locator('.curriculum-card')).toHaveCount(3);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBeTruthy();
   await page.setViewportSize({width:390,height:844});await page.goto('/#lab/run-notebook');
   await expect(page.locator('#tutor')).toBeVisible();await expect(page.locator('[data-target="nav-workspace"]')).toBeVisible();
 });

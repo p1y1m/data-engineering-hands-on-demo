@@ -1,16 +1,26 @@
 # Data Engineering Hands-On Academy — Public Demo
 
-A completely static educational demo for practicing realistic Azure Databricks and Azure Data Factory workflows in a browser. It contains exactly three independent labs and requires no cloud account, credentials, installation, backend, or paid service.
+A completely static educational demo for exploring a 36-lab Azure Databricks and Azure Data Factory curriculum in a browser. Three labs are fully interactive public demonstrations; the remaining 33 are readable catalog previews for a complete edition that is not yet publicly available. No cloud account, credentials, installation, backend, or paid service is required.
 
-This repository is independent from the private DP-750 training product. It contains no private curriculum, learner database, backups, credentials, analytics, or private configuration.
+This repository is independent from the private DP-750 training product. It contains no private step definitions, contextual explanations for locked labs, learner database, backups, credentials, analytics, private datasets, or private configuration.
 
 ## Demo labs
 
 1. Configure Databricks Compute — 9 guided steps
 2. Create and Run a Databricks Notebook — 11 guided steps
-3. Build an Azure Data Factory Pipeline — 14 guided steps
+3. Build an Azure Data Factory Copy Pipeline — 14 guided steps
 
 The notebook results are calculated in the browser from eight bundled synthetic orders. Cloud provisioning and ADF operations are explicitly simulated. Arbitrary code is never executed.
+
+## Public curriculum catalog
+
+The landing page displays 36 catalog entries organized into the actual learning tracks:
+
+- 23 Azure Databricks labs
+- 10 Azure Data Factory labs
+- 3 Integrated Data Engineering labs
+
+`app/catalog.js` contains public metadata only: IDs, tracks, modules, titles, public objectives, durations, difficulty levels, skills, and the optional mapping for the three demos. The 33 locked entries have no steps, targets, explanations, recipes, datasets, or executable routes. Only `app/labs.js` contains executable lab definitions, and it contains exactly the three demonstrations listed above. See [`docs/PUBLIC_CATALOG_BOUNDARY.md`](docs/PUBLIC_CATALOG_BOUNDARY.md).
 
 ## Run locally
 
@@ -29,11 +39,11 @@ npm install
 npm test
 ```
 
-The Playwright suite checks all three labs, deterministic results, tutor pacing/review/dragging, keyboard behavior, privacy constraints, and responsive layouts at 1920×1080, 1440×900, 1366×768, 1280×720, 768×1024, and 390×844.
+The Playwright suite checks the 36/3/33 catalog boundary, track filters, locked-lab dialog, all three functional labs, deterministic results, tutor pacing/review/dragging, keyboard behavior, privacy constraints, and responsive layouts at 1920×1080, 1440×900, 1366×768, 1280×720, 768×1024, and 390×844.
 
 ## Deploy to GitHub Pages
 
-The included workflow deploys the repository as a static artifact and supports repository subpaths because all application asset references are relative and navigation uses URL hashes.
+The included workflow assembles a minimal `dist` artifact containing only the runtime HTML, CSS, five public JavaScript modules, the tutor preview image, `.nojekyll`, and the 404 fallback. Tests, documentation, package files, and repository metadata are not deployed. Relative asset references and URL-hash navigation support GitHub Pages repository subpaths.
 
 1. Create a public repository and push this project.
 2. In **Settings → Pages**, select **GitHub Actions** as the source.
