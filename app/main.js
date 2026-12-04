@@ -93,7 +93,7 @@ function linkedInFeedback(){return /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\//i.
 function openLockedLab(id){
   const lab=PUBLIC_CATALOG.find(item=>item.id===id);if(!lab)return;
   document.querySelector('.locked-modal-backdrop')?.remove();
-  const feedback=linkedInFeedback()?`<a class="feedback-link" href="${esc(PUBLIC_CONFIG.linkedInFeedbackUrl)}" target="_blank" rel="noopener noreferrer">Share feedback on LinkedIn ↗</a>`:'<p class="feedback-fallback">To share feedback, return to the LinkedIn post where you found this demo and tell us which full-edition lab interests you most.</p>';
+  const feedback=linkedInFeedback()?`<a class="feedback-link" href="${esc(PUBLIC_CONFIG.linkedInFeedbackUrl)}" target="_blank" rel="noopener noreferrer">Share feedback on LinkedIn ↗</a>`:'<p class="feedback-fallback">If you found this learning experience useful, feel free to share your thoughts on LinkedIn.</p>';
   document.body.insertAdjacentHTML('beforeend',`<div class="locked-modal-backdrop"><section class="locked-modal" role="dialog" aria-modal="true" aria-labelledby="locked-title" tabindex="-1"><button class="modal-close" data-modal-close aria-label="Close lab details">×</button><span class="full-edition-label"><i aria-hidden="true">🔒</i> Full edition</span><h2 id="locked-title">${esc(lab.title)}</h2><p class="locked-message">This lab is part of the complete 36-lab training curriculum. The current public demo includes three free interactive labs. The full edition is not yet publicly available.</p><div class="locked-meta"><span>${esc(TRACKS[lab.track].label)}</span><span>${lab.minutes} min</span><span>${esc(lab.difficulty)}</span></div><div class="locked-actions"><a href="#labs">Explore free demos</a>${feedback}</div></section></div>`);
   const backdrop=document.querySelector('.locked-modal-backdrop'),dialog=backdrop.querySelector('.locked-modal');
   const close=()=>backdrop.remove();backdrop.querySelector('[data-modal-close]').addEventListener('click',close);
@@ -115,7 +115,7 @@ function renderLab(){
   if(!lab||!step)return renderCompletion();
   const shell=lab.id==='build-adf-pipeline'?renderAdf(lab,session,step):renderDatabricks(lab,session,step);
   app.innerHTML=`<main id="main" class="simulation">${shell}</main>${renderTutor(lab,session,step)}<div class="demo-disclaimer">Independent educational simulation · All cloud resources are simulated</div>`;
-  bindLabEvents();requestAnimationFrame(()=>{highlightTarget();positionTutor();enableTutorDrag()});
+  bindLabEvents();requestAnimationFrame(()=>{positionTutor();enableTutorDrag()});
 }
 
 function renderDatabricks(lab,session,step){
@@ -207,7 +207,7 @@ function fillSample(target){
 function handleTarget(target,value,event){
   const step=currentStep(),session=currentSession();
   if(isReviewing()){state.notice='Completed steps are read-only. Use the next arrow to return to your active step.';return renderLab()}
-  if(step.target!==target){state.notice='Follow the highlighted control for the current guided step.';return renderLab()}
+  if(step.target!==target){state.notice='Follow the current guided step. Select Show me where if you need help locating the control.';return renderLab()}
   if(['input','select','code'].includes(step.action)){
     if(value!==step.sample){state.notice=`Use the guided value: ${step.sample}`;return renderLab()}
     session.values[step.id]=value;
@@ -219,6 +219,7 @@ function handleTarget(target,value,event){
 
 function advanceActive(step){
   const session=currentSession(),lab=currentLab();
+  clearTargetHighlight();
   if(step.recipe)session.result=executeRecipe(step.recipe);
   if(step.id==='compute-08')session.resources.compute={name:'demo-compute',status:'Running'};
   if(step.id==='adf-11')session.resources.pipeline={name:'pl_copy_orders',published:true};
@@ -228,17 +229,18 @@ function advanceActive(step){
   save();announce(`Step ${session.active+1}: ${lab.steps[session.active].instruction}`);renderLab();
 }
 
-function previousStep(){const s=currentSession();if(s.view>0){s.view--;state.why=false;state.notice='';save();renderLab()}}
+function previousStep(){const s=currentSession();if(s.view>0){clearTargetHighlight();s.view--;state.why=false;state.notice='';save();renderLab()}}
 function nextStep(){
   const s=currentSession(),step=currentStep();
-  if(s.view<s.active){s.view++;state.why=false;state.notice='';save();return renderLab()}
+  if(s.view<s.active){clearTargetHighlight();s.view++;state.why=false;state.notice='';save();return renderLab()}
   if(step.pace!=='manual')return;
-  if(['select','code'].includes(step.action)&&s.values[step.id]!==step.sample){state.notice='Complete the highlighted configuration before continuing.';return renderLab()}
+  if(['select','code'].includes(step.action)&&s.values[step.id]!==step.sample){state.notice='Complete the required configuration before continuing.';return renderLab()}
   advanceActive(step);
 }
 
+function clearTargetHighlight(){document.querySelectorAll('.target-highlight,.target-pulse').forEach(x=>x.classList.remove('target-highlight','target-pulse'))}
 function highlightTarget(pulse=false){
-  document.querySelectorAll('.target-highlight,.target-pulse').forEach(x=>x.classList.remove('target-highlight','target-pulse'));
+  clearTargetHighlight();
   const target=document.querySelector(`[data-target="${CSS.escape(currentStep().target)}"]`);
   if(target){target.classList.add('target-highlight');if(pulse)target.classList.add('target-pulse');target.scrollIntoView({block:'center',behavior:pulse?'smooth':'auto'})}
   return target;
@@ -271,8 +273,8 @@ addEventListener('resize',()=>{if(state.labId&&state.tutorPos){state.tutorPos=cl
 
 function renderCompletion(){
   const lab=currentLab();if(!lab)return renderLanding();
-  const feedback=/^https:\/\/([a-z0-9-]+\.)?linkedin\.com\//i.test(PUBLIC_CONFIG.linkedInFeedbackUrl||'')?`<a class="feedback-link" href="${esc(PUBLIC_CONFIG.linkedInFeedbackUrl)}" target="_blank" rel="noopener noreferrer">Share feedback on LinkedIn ↗</a>`:`<p class="feedback-fallback">Did this simulation help? Return to the LinkedIn post where you found this demo and share what worked, what felt unrealistic, and what you would improve.</p>`;
-  app.innerHTML=`<main id="main" class="completion-page"><section class="completion-card"><div class="completion-check">✓</div><span>Lab completed</span><h1>${esc(lab.title)}</h1><p>${esc(lab.completion)}</p><div class="skills-practiced"><h2>Skills practiced</h2>${lab.skills.map(skill=>`<span>${esc(skill)}</span>`).join('')}</div><div class="completion-actions"><button data-complete="repeat">Repeat this lab</button><a href="#labs">Choose another demo lab</a></div><div class="feedback-box"><h2>Your feedback would help</h2>${feedback}</div><small>This short simulation is a practice experience, not a professional qualification or official certification.</small></section></main>`;
+  const feedback=linkedInFeedback()?`<a class="feedback-link" href="${esc(PUBLIC_CONFIG.linkedInFeedbackUrl)}" target="_blank" rel="noopener noreferrer">Share feedback on LinkedIn ↗</a>`:'';
+  app.innerHTML=`<main id="main" class="completion-page"><section class="completion-card"><div class="completion-check">✓</div><span>Lab completed</span><h1>${esc(lab.title)}</h1><p>${esc(lab.completion)}</p><div class="skills-practiced"><h2>Skills practiced</h2>${lab.skills.map(skill=>`<span>${esc(skill)}</span>`).join('')}</div><div class="completion-actions"><button data-complete="repeat">Repeat this lab</button><a href="#labs">Choose another demo lab</a></div><div class="feedback-box"><h2>Share your experience</h2><p>If you found this learning experience useful, feel free to share your thoughts on LinkedIn.</p>${feedback}</div><small>This short simulation is a practice experience, not a professional qualification or official certification.</small></section></main>`;
   app.querySelector('[data-complete="repeat"]')?.addEventListener('click',()=>openLab(lab.id,true));
 }
 

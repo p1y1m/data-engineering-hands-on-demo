@@ -47,6 +47,7 @@ test('public catalog has 36 metadata-only entries, filters correctly, and locks 
   await page.locator('[data-locked-lab]').first().click();
   const dialog=page.getByRole('dialog');
   await expect(dialog).toContainText('This lab is part of the complete 36-lab training curriculum.');
+  await expect(dialog).toContainText('If you found this learning experience useful, feel free to share your thoughts on LinkedIn.');
   await expect(dialog.getByRole('link',{name:'Explore free demos'})).toBeVisible();
   await page.getByRole('button',{name:'Close lab details'}).click();
   await expect(dialog).toHaveCount(0);
@@ -59,6 +60,16 @@ test('public catalog has 36 metadata-only entries, filters correctly, and locks 
   expect(audit).toEqual({catalog:36,demos:3,locked:33,extra:[]});
 });
 
+test('Show me where is the only trigger for target highlighting and advancing clears it', async ({ page }) => {
+  await fresh(page,'#lab/configure-compute');
+  await expect(page.locator('.target-highlight')).toHaveCount(0);
+  await page.getByRole('button',{name:'Show me where'}).click();
+  await expect(page.locator('[data-target="nav-compute"]')).toHaveClass(/target-highlight/);
+  await page.locator('[data-target="nav-compute"]').click();
+  await expect(page.locator('.target-highlight')).toHaveCount(0);
+  await expect(page.locator('.tutor-step-nav')).toContainText('Step 2 of 9');
+});
+
 test('compute lab completes with reviewed settings and a running resource', async ({ page }) => {
   await fresh(page,'#lab/configure-compute');
   await page.locator('[data-target="nav-compute"]').click();
@@ -66,6 +77,7 @@ test('compute lab completes with reviewed settings and a running resource', asyn
   await page.locator('[data-target="compute-type"]').selectOption('Classic all-purpose');
   await expect(page.locator('.tutor-step-nav')).toContainText('Step 3 of 9');
   await next(page);
+  await expect(page.locator('.tutor-body')).toContainText('Click Use sample to name the resource demo-compute.');
   await useSample(page);
   await page.locator('[data-target="runtime"]').selectOption('17.3 LTS');
   await next(page);
@@ -85,11 +97,13 @@ test('notebook code waits for explicit advancement and results match synthetic d
   await fresh(page,'#lab/run-notebook');
   await page.locator('[data-target="nav-workspace"]').click();
   await page.locator('[data-target="create-notebook"]').click();
+  await expect(page.locator('.tutor-body')).toContainText('Click Use sample to enter the notebook name.');
   await useSample(page);
   await page.locator('[data-target="language"]').selectOption('SQL');
   await next(page);
   await page.locator('[data-target="attach-compute"]').selectOption('demo-compute');
   await next(page);
+  await expect(page.locator('.tutor-body')).toContainText('Click Insert sample SQL to add the sales-by-category query.');
   await useSample(page,'Insert sample SQL');
   await expect(page.locator('.tutor-step-nav')).toContainText('Step 6 of 11');
   await expect(page.getByLabel('SQL code editor')).toHaveValue(/SUM\(amount\)/);
@@ -105,6 +119,7 @@ test('notebook code waits for explicit advancement and results match synthetic d
   await expect(page.locator('.result-panel')).toContainText('Bikes');
   await expect(page.locator('.result-panel')).toContainText('2890.00');
   await next(page);
+  await expect(page.locator('.tutor-body')).toContainText('Click Insert sample SQL to add the customer transformation.');
   await useSample(page,'Insert sample SQL');
   await next(page);
   await page.locator('[data-target="run-cell"]').first().click();
@@ -119,6 +134,7 @@ test('ADF pipeline copies all bundled records and reaches Monitor', async ({ pag
   await page.locator('[data-target="open-studio"]').click();
   await page.locator('[data-target="adf-author"]').click();
   await page.locator('[data-target="create-pipeline"]').click();
+  await expect(page.locator('.tutor-body')).toContainText('Click Use sample to name the pipeline pl_copy_orders.');
   await useSample(page);
   await page.locator('[data-target="copy-activity"]').click();
   await page.locator('[data-target="source-dataset"]').selectOption('ds_orders_csv');
@@ -140,6 +156,10 @@ test('ADF pipeline copies all bundled records and reaches Monitor', async ({ pag
   await page.locator('[data-target="monitor-result"]').click();
   await next(page);
   await expect(page.getByText('Lab completed')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Share your experience'})).toBeVisible();
+  await expect(page.getByText('If you found this learning experience useful, feel free to share your thoughts on LinkedIn.')).toBeVisible();
+  await expect(page.getByText('This short simulation is a practice experience, not a professional qualification or official certification.')).toBeVisible();
+  await expect(page.locator('.feedback-box .feedback-link')).toHaveCount(0);
 });
 
 test('draggable tutor persists in-session, supports keyboard movement, clamps, and resets', async ({ page }) => {
